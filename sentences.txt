@@ -1,0 +1,35 @@
+# Satz-Datenbank (Testversion, Dummy-Saetze)
+# Format: Tag | Prioritaet | Satz
+# Prioritaet: pin = immer ganz oben (Ja, Nein), 0 = normal, 1 bis 9 = nach oben schieben (hoeher = weiter oben)
+# Zeilen mit # werden ignoriert.
+
+Alltag | pin | Ja
+Alltag | pin | Nein
+Alltag | 3 | Ich brauche Hilfe.
+Alltag | 2 | Danke, das ist nett.
+Alltag | 0 | Bitte warte kurz.
+Alltag | 0 | Ich bin müde.
+Alltag | 0 | Mir geht es gut.
+Alltag | 0 | Mir geht es heute nicht so gut.
+Alltag | 0 | Kannst du mich anrufen?
+Alltag | 0 | Ich rufe später zurück.
+Essen | 1 | Ich habe Hunger.
+Essen | 0 | Ich habe Durst.
+Essen | 0 | Ich möchte einen Kaffee.
+Essen | 0 | Das schmeckt gut.
+Essen | 0 | Ich möchte nichts essen.
+Essen | 0 | Heute esse ich gern Fisch.
+Familie | 0 | Wie geht es euch?
+Familie | 0 | Ich denke an dich.
+Familie | 0 | Kommst du heute vorbei?
+Familie | 0 | Ich freue mich auf Sonntag.
+Familie | 0 | Grüß die Kinder von mir.
+Freunde | 0 | Wollen wir uns treffen?
+Freunde | 0 | Hast du heute Zeit?
+Freunde | 0 | Schön, von dir zu hören.
+Freunde | 0 | Ich melde mich morgen.
+Freunde | 0 | Ich war angeln.
+Versicherung | 0 | Ich habe eine Frage zu meiner Rechnung.
+Versicherung | 0 | Bitte schicken Sie mir die Unterlagen per Post.
+Versicherung | 0 | Ich brauche einen Termin.
+Versicherung | 0 | Mein Angehöriger ruft Sie zurück.

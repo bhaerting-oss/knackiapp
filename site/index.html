@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Meine Sätze">
+<title>Meine Sätze</title>
+<style>
+:root{
+  --bg:#f3f1ec; --card:#ffffff; --ink:#1b1f23; --muted:#6b7280; --accent:#1f6f8b; --accent2:#e0a526;
+  --ok:#1f9d55; --line:#d9d6cf; --fill:#9fd3e6;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14171a; --card:#1f2428; --ink:#f1f3f5; --muted:#9aa4ad; --accent:#5bb5d5; --accent2:#e0a526; --line:#323a40; --fill:#2f6f88; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{max-width:520px;margin:0 auto;padding:12px 12px calc(150px + env(safe-area-inset-bottom));font-size:20px;line-height:1.3}
+.nosel{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 12px}
+h1{font-size:22px;margin:0}
+.test{font-size:12px;color:var(--muted)}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 2px 8px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.card .txt{font-size:22px;font-weight:600;margin:0 0 12px;word-wrap:break-word}
+.row{display:flex;gap:10px}
+.btn{position:relative;overflow:hidden;flex:1;height:60px;border-radius:14px;border:2px solid var(--accent);background:var(--card);color:var(--ink);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;touch-action:pan-y;cursor:pointer}
+.btn .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--fill);pointer-events:none}
+.btn span{position:relative;pointer-events:none}
+.btn.train{flex:0 0 38%;border-color:var(--line);color:var(--muted);font-weight:600}
+.yn .card{margin:0}
+.yn .btn{height:72px;font-size:26px}
+.yn .card.pin{padding:10px}
+#tagbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;margin:0 auto}
+.tag{border:2px solid var(--accent);background:var(--card);color:var(--ink);border-radius:999px;padding:12px 18px;font-size:18px;font-weight:600;cursor:pointer}
+.tag.on{background:var(--accent);color:#fff}
+.tag.home{border-color:var(--accent2)}
+.tag.home.on{background:var(--accent2);color:#1b1f23}
+#overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:10;pointer-events:none}
+#overlay .box{background:var(--ok);color:#fff;font-size:44px;font-weight:800;padding:28px 44px;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#overlay.err .box{background:#b45309;font-size:26px}
+.empty{color:var(--muted);padding:20px;text-align:center}
+.count{font-size:13px;color:var(--muted);margin:-6px 0 10px}
+</style>
+</head>
+<body class="nosel">
+<header><h1 id="title">Meine Sätze</h1><div class="test">Testversion</div></header>
+<div id="app"></div>
+<nav id="tagbar"></nav>
+<div id="overlay"><div class="box" id="obox">Kopiert ✓</div></div>
+
+<script>
+/* ================= EINSTELLUNGEN ================= */
+const SETTINGS = {
+  HOLD_MS: 700,        // so lange halten zum Kopieren (0 = einfaches Tippen)
+  TOP_N: 6,            // wie viele "Häufig" Sätze oben (ohne Ja/Nein)
+  MOVE_CANCEL_PX: 12,  // Finger bewegt sich weiter als das = Abbruch (Scrollen)
+  OVERLAY_MS: 1300     // so lange bleibt "Kopiert"
+};
+/* ================= DATEN (aus sentences.txt) ================= */
+const SENTENCES = [{"tag": "Alltag", "prio": "pin", "text": "Ja"}, {"tag": "Alltag", "prio": "pin", "text": "Nein"}, {"tag": "Alltag", "prio": 3, "text": "Ich brauche Hilfe."}, {"tag": "Alltag", "prio": 2, "text": "Danke, das ist nett."}, {"tag": "Alltag", "prio": 0, "text": "Bitte warte kurz."}, {"tag": "Alltag", "prio": 0, "text": "Ich bin müde."}, {"tag": "Alltag", "prio": 0, "text": "Mir geht es gut."}, {"tag": "Alltag", "prio": 0, "text": "Mir geht es heute nicht so gut."}, {"tag": "Alltag", "prio": 0, "text": "Kannst du mich anrufen?"}, {"tag": "Alltag", "prio": 0, "text": "Ich rufe später zurück."}, {"tag": "Essen", "prio": 1, "text": "Ich habe Hunger."}, {"tag": "Essen", "prio": 0, "text": "Ich habe Durst."}, {"tag": "Essen", "prio": 0, "text": "Ich möchte einen Kaffee."}, {"tag": "Essen", "prio": 0, "text": "Das schmeckt gut."}, {"tag": "Essen", "prio": 0, "text": "Ich möchte nichts essen."}, {"tag": "Essen", "prio": 0, "text": "Heute esse ich gern Fisch."}, {"tag": "Familie", "prio": 0, "text": "Wie geht es euch?"}, {"tag": "Familie", "prio": 0, "text": "Ich denke an dich."}, {"tag": "Familie", "prio": 0, "text": "Kommst du heute vorbei?"}, {"tag": "Familie", "prio": 0, "text": "Ich freue mich auf Sonntag."}, {"tag": "Familie", "prio": 0, "text": "Grüß die Kinder von mir."}, {"tag": "Freunde", "prio": 0, "text": "Wollen wir uns treffen?"}, {"tag": "Freunde", "prio": 0, "text": "Hast du heute Zeit?"}, {"tag": "Freunde", "prio": 0, "text": "Schön, von dir zu hören."}, {"tag": "Freunde", "prio": 0, "text": "Ich melde mich morgen."}, {"tag": "Freunde", "prio": 0, "text": "Ich war angeln."}, {"tag": "Versicherung", "prio": 0, "text": "Ich habe eine Frage zu meiner Rechnung."}, {"tag": "Versicherung", "prio": 0, "text": "Bitte schicken Sie mir die Unterlagen per Post."}, {"tag": "Versicherung", "prio": 0, "text": "Ich brauche einen Termin."}, {"tag": "Versicherung", "prio": 0, "text": "Mein Angehöriger ruft Sie zurück."}];
+/* ================================================== */
+
+const LS = 'sh1_counts';
+let counts = {};
+try { counts = JSON.parse(localStorage.getItem(LS) || '{}'); } catch(e){ counts = {}; }
+function saveCounts(){ try{ localStorage.setItem(LS, JSON.stringify(counts)); }catch(e){} }
+
+SENTENCES.forEach((s,i)=>{ s.i=i; s.key=s.text; });
+const TAGS = [...new Set(SENTENCES.filter(s=>s.prio!=='pin').map(s=>s.tag))];
+let view = 'start';
+
+function sortedFrequent(){
+  const rest = SENTENCES.filter(s=>s.prio!=='pin');
+  const rank = s => [ (typeof s.prio==='number'? s.prio:0), (counts[s.key]||0) ];
+  const cand = rest.filter(s=> (s.prio>0) || (counts[s.key]||0)>0 );
+  cand.sort((a,b)=>{ const A=rank(a),B=rank(b); return (B[0]-A[0]) || (B[1]-A[1]) || (a.i-b.i); });
+  let out = cand.slice(0, SETTINGS.TOP_N);
+  if (out.length < SETTINGS.TOP_N){
+    for (const s of rest){ if(out.length>=SETTINGS.TOP_N) break; if(!out.includes(s)) out.push(s); }
+  }
+  return out;
+}
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+function sentenceCard(s, opts){
+  const c = el('div','card'+(opts&&opts.pin?' pin':''));
+  if(!(opts&&opts.pin)) c.appendChild(el('p','txt',s.text));
+  const row = el('div','row');
+  row.appendChild(copyButton(s, opts&&opts.pin ? s.text : 'Kopieren'));
+  const t = el('div','btn train'); t.appendChild(el('span',null,'Trainieren'));
+  t.addEventListener('click',()=>toast('Training kommt in Version 2','err'));
+  if(!(opts&&opts.pin)) row.appendChild(t);
+  c.appendChild(row);
+  return c;
+}
+
+function copyButton(s, label){
+  const b = el('div','btn'); b.setAttribute('role','button'); b.tabIndex=0;
+  const f = el('div','fill'); b.appendChild(f); b.appendChild(el('span',null,label));
+  let raf=0, t0=0, sx=0, sy=0, active=false, done=false, copied=false, pid=null;
+  function reset(){ cancelAnimationFrame(raf); f.style.transition='width .15s'; f.style.width='0'; active=false; done=false; copied=false; pid=null; }
+  async function doCopy(){
+    if(copied) return true;
+    let ok=false;
+    try{ await navigator.clipboard.writeText(s.text); ok=true; }catch(e){}
+    if(!ok){
+      try{
+        const ta=document.createElement('textarea'); ta.value=s.text; ta.setAttribute('readonly','');
+        ta.style.cssText='position:fixed;left:-9999px;top:0;font-size:16px';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,ta.value.length);
+        ok=document.execCommand('copy'); document.body.removeChild(ta);
+      }catch(e){}
+    }
+    if(ok){ copied=true; counts[s.key]=(counts[s.key]||0)+1; saveCounts(); toast('Kopiert ✓'); }
+    return ok;
+  }
+  function tick(){
+    if(!active) return;
+    const p = SETTINGS.HOLD_MS<=0 ? 1 : Math.min(1,(performance.now()-t0)/SETTINGS.HOLD_MS);
+    f.style.transition='none'; f.style.width=(p*100)+'%';
+    if(p>=1){ done=true; doCopy(); return; }
+    raf=requestAnimationFrame(tick);
+  }
+  b.addEventListener('pointerdown',e=>{
+    if(e.button>0) return;
+    active=true; done=false; copied=false; pid=e.pointerId; sx=e.clientX; sy=e.clientY; t0=performance.now();
+    raf=requestAnimationFrame(tick);
+  });
+  b.addEventListener('pointermove',e=>{
+    if(!active) return;
+    if(Math.hypot(e.clientX-sx,e.clientY-sy)>SETTINGS.MOVE_CANCEL_PX && !done) reset();
+  });
+  const end = async e=>{
+    if(!active) return;
+    if(done && !copied){ const ok=await doCopy(); if(!ok) toast('Nicht kopiert, bitte nochmal','err'); }
+    setTimeout(reset, 250);
+  };
+  b.addEventListener('pointerup',end);
+  b.addEventListener('pointercancel',()=>{ if(!done) reset(); else setTimeout(reset,250); });
+  b.addEventListener('pointerleave',()=>{ if(active && !done) reset(); });
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  return b;
+}
+
+let toastTimer=0;
+function toast(msg,kind){
+  const o=document.getElementById('overlay'); const bx=document.getElementById('obox');
+  bx.textContent=msg; o.className = kind==='err' ? 'err':''; o.style.display='flex';
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{o.style.display='none'; if(view==='start') render();}, SETTINGS.OVERLAY_MS);
+}
+
+function render(){
+  const app=document.getElementById('app'); app.innerHTML='';
+  const bar=document.getElementById('tagbar'); bar.innerHTML='';
+  const home=el('button','tag home'+(view==='start'?' on':''),'Start'); home.onclick=()=>{view='start';render();window.scrollTo(0,0)}; bar.appendChild(home);
+  TAGS.forEach(t=>{ const b=el('button','tag'+(view===t?' on':''),t); b.onclick=()=>{view=t;render();window.scrollTo(0,0)}; bar.appendChild(b); });
+  if(view==='start'){
+    const pins=SENTENCES.filter(s=>s.prio==='pin');
+    if(pins.length){ const g=el('div','yn'); pins.forEach(s=>g.appendChild(sentenceCard(s,{pin:true}))); app.appendChild(g); }
+    app.appendChild(el('h2',null,'Häufig'));
+    sortedFrequent().forEach(s=>app.appendChild(sentenceCard(s)));
+  } else {
+    app.appendChild(el('h2',null,view));
+    const list=SENTENCES.filter(s=>s.tag===view && s.prio!=='pin');
+    if(!list.length) app.appendChild(el('div','empty','Keine Sätze'));
+    list.forEach(s=>app.appendChild(sentenceCard(s)));
+  }
+}
+render();
+</script>
+</body>
+</html>
